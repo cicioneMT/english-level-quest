@@ -414,6 +414,26 @@ a { color: var(--violet-dark); }
 /* ---------------------------------------------------------------------
    RESULTS SCREEN
 --------------------------------------------------------------------- */
+.report-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 24px;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin: 14px 0;
+}
+.report-header-row { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
+.report-header-row:nth-last-child(-n+1) { border-bottom: none; }
+.report-label { font-weight: 700; color: var(--ink-soft); font-size: 0.82rem; }
+.report-value { font-weight: 700; color: var(--ink); font-size: 0.88rem; text-align: right; }
+
+@media (max-width: 620px) {
+  .report-header { grid-template-columns: 1fr; }
+}
+
 .score-ring-wrap { display: flex; justify-content: center; margin: 10px 0 18px; }
 .score-ring {
   width: 160px; height: 160px;
@@ -446,9 +466,37 @@ a { color: var(--violet-dark); }
 .results-actions { display: grid; gap: 10px; margin-top: 20px; }
 
 .print-button { background: linear-gradient(135deg, var(--violet), var(--violet-dark)); border: none; color: #fff; }
-.email-button { background: linear-gradient(135deg, var(--teal), var(--teal-dark)); border: none; color: #fff; }
 .restart-btn { background: transparent; border: 2px solid var(--line); color: var(--ink-soft); }
 .restart-btn:hover { border-color: var(--violet); color: var(--violet-dark); }
+
+/* ---------------------------------------------------------------------
+   FULL ANSWER REVIEW (results screen + print report)
+--------------------------------------------------------------------- */
+.review-heading { margin-top: 30px; text-align: left; font-size: 1.15rem; }
+
+.review-list { display: grid; gap: 12px; text-align: left; }
+
+.review-item {
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+  background: var(--paper);
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.review-item.correct { border-color: var(--teal); background: #F1FBF8; }
+.review-item.incorrect { border-color: var(--coral); background: #FFF6F6; }
+
+.review-item-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.review-q-num { font-family: var(--font-head); font-weight: 800; color: var(--ink-soft); font-size: 0.85rem; }
+.review-verdict { font-weight: 700; font-size: 0.85rem; }
+.review-item.correct .review-verdict { color: var(--teal-dark); }
+.review-item.incorrect .review-verdict { color: var(--coral-dark); }
+
+.review-question { font-weight: 600; margin: 0 0 8px; color: var(--ink); }
+.review-answer-row { font-size: 0.88rem; margin-bottom: 4px; color: var(--ink); }
+.review-explanation { font-size: 0.85rem; color: var(--ink-soft); line-height: 1.5; margin-top: 6px; }
+.review-explanation strong { color: var(--ink); }
 
 /* =====================================================================
    CLASSROOM / PROJECTOR MODE

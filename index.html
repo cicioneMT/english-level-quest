@@ -51,6 +51,12 @@
   <div class="field-label">Your name</div>
   <input type="text" id="student-name" class="name-input" placeholder="e.g. John Smith" maxlength="40">
 
+  <div class="field-label">Class</div>
+  <input type="text" id="student-class" class="name-input" placeholder="e.g. 8B" maxlength="30">
+
+  <div class="field-label">School</div>
+  <input type="text" id="student-school" class="name-input" placeholder="e.g. Ion Creangă School" maxlength="60">
+
   <div class="field-label">Level</div>
   <div class="level-selection" id="home-level-selection">
     <button class="level-btn" data-level="B1">B1<small>Pre-Intermediate</small></button>
@@ -58,6 +64,7 @@
     <button class="level-btn" data-level="C1">C1<small>Advanced</small></button>
     <button class="level-btn" data-level="C2">C2<small>Proficiency</small></button>
   </div>
+  <p class="hub-subtitle" style="margin-top: 6px; font-size: 0.82rem;">You'll get 20 random questions from this level.</p>
 
   <button id="home-start-btn" class="primary-btn" disabled>Start the test</button>
 </div>
@@ -100,9 +107,16 @@
 <!-- =========================================================
      HOMEWORK — results
 ========================================================= -->
-<div id="home-results-screen" class="container hidden">
+<div id="home-results-screen" class="container wide hidden">
   <h2>Your Results</h2>
-  <p>You've completed the <strong id="hr-level"></strong> level test, <span id="hr-name"></span>!</p>
+
+  <div class="report-header" id="hr-report-header">
+    <div class="report-header-row"><span class="report-label">Name</span><span class="report-value" id="hr-name"></span></div>
+    <div class="report-header-row"><span class="report-label">Class</span><span class="report-value" id="hr-class"></span></div>
+    <div class="report-header-row"><span class="report-label">School</span><span class="report-value" id="hr-school"></span></div>
+    <div class="report-header-row"><span class="report-label">Level</span><span class="report-value" id="hr-level"></span></div>
+    <div class="report-header-row"><span class="report-label">Date</span><span class="report-value" id="hr-date"></span></div>
+  </div>
 
   <div class="score-ring-wrap">
     <div class="score-ring" id="hr-ring">
@@ -118,10 +132,12 @@
   <div class="encouragement-message" id="hr-encouragement"></div>
 
   <div class="results-actions">
-    <button id="hr-email-btn" class="primary-btn email-button">📧 Email my results to the teacher</button>
     <button id="hr-print-btn" class="primary-btn print-button">🖨️ Print / Save as PDF</button>
     <button id="hr-restart-btn" class="primary-btn restart-btn">Start a new test</button>
   </div>
+
+  <h3 class="review-heading">📋 Full Answer Review</h3>
+  <div class="review-list" id="hr-review-list"></div>
 
   <div class="app-signature">App developed by Teacher Gabriela Neculai</div>
 </div>

@@ -7,10 +7,11 @@
 /* ---------------------------------------------------------------------
    CONFIG
 --------------------------------------------------------------------- */
-const TEACHER_EMAIL = "gabrielaneculai.riveting@gmail.com"; // update anytime
 const HOMEWORK_TIME_PER_Q = 30; // seconds
+const HOMEWORK_QUESTION_COUNT = 20; // random questions drawn per homework attempt
 const CLASSROOM_TIMER_DEFAULT = 15; // seconds
 const LEVEL_LABELS = { B1: "Pre-Intermediate", B2: "Upper-Intermediate", C1: "Advanced", C2: "Proficiency" };
+const LAST_POSITIONS_KEY = "elq_last_positions"; // localStorage key: remembers last slot of the correct answer per question
 
 const BADGES = {
   streak3: { id: "streak3", label: "🔥 On a Roll" },
@@ -35,8 +36,11 @@ const state = {
   xp: 0,
   speedyCount: 0,
   studentName: "",
+  studentClass: "",
+  studentSchool: "",
   answered: false,
   badges: new Set(),
+  answerLog: [],
   timerInterval: null,
   timeLeft: HOMEWORK_TIME_PER_Q,
   // classroom
@@ -60,6 +64,54 @@ function shuffle(arr) {
     [a[i], a[j]] = [a[j], a[i]];
   }
   return a;
+}
+
+// Small deterministic string hash — used to build a stable per-question key
+// without needing to add id fields to the question bank.
+function hashKey(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = (h * 31 + str.charCodeAt(i)) | 0;
+  }
+  return h.toString(36);
+}
+
+function getLastPositions() {
+  try {
+    return JSON.parse(localStorage.getItem(LAST_POSITIONS_KEY) || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function saveLastPositions(map) {
+  try {
+    localStorage.setItem(LAST_POSITIONS_KEY, JSON.stringify(map));
+  } catch (e) {
+    /* localStorage unavailable — anti-repeat just won't persist, no big deal */
+  }
+}
+
+// Shuffles a question's options, avoiding placing the correct answer in the
+// same slot it occupied the last time this exact question was shown — this
+// stops students from memorizing "the answer is always bottom-left".
+function shuffleOptionsNoRepeat(q, levelKey) {
+  const key = hashKey(`${levelKey || ""}|${q.question}`);
+  const positions = getLastPositions();
+  const lastIndex = positions[key];
+
+  let shuffled;
+  let correctIndex;
+  let attempts = 0;
+  do {
+    shuffled = shuffle(q.options);
+    correctIndex = shuffled.indexOf(q.answer);
+    attempts++;
+  } while (lastIndex !== undefined && correctIndex === lastIndex && attempts < 8);
+
+  positions[key] = correctIndex;
+  saveLastPositions(positions);
+  return shuffled;
 }
 
 const ALL_SCREENS = [
@@ -213,21 +265,32 @@ document.querySelectorAll("[data-back='hub']").forEach((el) => {
    HOMEWORK MODE — setup
 ===================================================================== */
 const studentNameInput = document.getElementById("student-name");
+const studentClassInput = document.getElementById("student-class");
+const studentSchoolInput = document.getElementById("student-school");
 const homeStartBtn = document.getElementById("home-start-btn");
 let homeSelectedLevel = null;
 
 function resetHomeworkSetupUI() {
   homeSelectedLevel = null;
   studentNameInput.value = state.studentName || "";
+  studentClassInput.value = state.studentClass || "";
+  studentSchoolInput.value = state.studentSchool || "";
   document.querySelectorAll("#home-level-selection .level-btn").forEach((b) => b.classList.remove("selected"));
   updateHomeStartEnabled();
 }
 
 function updateHomeStartEnabled() {
-  homeStartBtn.disabled = !(homeSelectedLevel && studentNameInput.value.trim().length > 0);
+  homeStartBtn.disabled = !(
+    homeSelectedLevel &&
+    studentNameInput.value.trim().length > 0 &&
+    studentClassInput.value.trim().length > 0 &&
+    studentSchoolInput.value.trim().length > 0
+  );
 }
 
 studentNameInput.addEventListener("input", updateHomeStartEnabled);
+studentClassInput.addEventListener("input", updateHomeStartEnabled);
+studentSchoolInput.addEventListener("input", updateHomeStartEnabled);
 
 document.querySelectorAll("#home-level-selection .level-btn").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -242,7 +305,9 @@ homeStartBtn.addEventListener("click", () => {
   state.mode = "homework";
   state.level = homeSelectedLevel;
   state.studentName = studentNameInput.value.trim();
-  state.questions = shuffle(quizData[state.level]);
+  state.studentClass = studentClassInput.value.trim();
+  state.studentSchool = studentSchoolInput.value.trim();
+  state.questions = shuffle(quizData[state.level]).slice(0, HOMEWORK_QUESTION_COUNT);
   state.currentIndex = 0;
   state.score = 0;
   state.streak = 0;
@@ -250,6 +315,7 @@ homeStartBtn.addEventListener("click", () => {
   state.xp = 0;
   state.speedyCount = 0;
   state.badges = new Set();
+  state.answerLog = [];
   showScreen("home-quiz-screen");
   renderHomeworkQuestion();
 });
@@ -288,7 +354,7 @@ function renderHomeworkQuestion() {
   hqQuestionText.textContent = q.question;
 
   hqOptionsContainer.innerHTML = "";
-  shuffle(q.options).forEach((opt) => {
+  shuffleOptionsNoRepeat(q, state.level).forEach((opt) => {
     const btn = document.createElement("button");
     btn.className = "option-btn";
     btn.textContent = opt;
@@ -334,6 +400,16 @@ function handleHomeworkTimeout() {
   showFeedback(false, "⏰ Time's up!", q.explanation);
   hqNextBtn.disabled = false;
   hqStreak.textContent = state.streak;
+
+  state.answerLog.push({
+    number: state.currentIndex + 1,
+    question: q.question,
+    topic: q.topic || "",
+    studentAnswer: null,
+    correctAnswer: q.answer,
+    isCorrect: false,
+    explanation: q.explanation,
+  });
 }
 
 function handleHomeworkAnswer(button, selected, q) {
@@ -370,6 +446,16 @@ function handleHomeworkAnswer(button, selected, q) {
   hqXp.textContent = state.xp;
   hqStreak.textContent = state.streak;
   hqNextBtn.disabled = false;
+
+  state.answerLog.push({
+    number: state.currentIndex + 1,
+    question: q.question,
+    topic: q.topic || "",
+    studentAnswer: selected,
+    correctAnswer: q.answer,
+    isCorrect,
+    explanation: q.explanation,
+  });
 }
 
 function pickPraise() {
@@ -419,6 +505,9 @@ function finishHomework() {
 
   document.getElementById("hr-level").textContent = `${state.level} (${LEVEL_LABELS[state.level]})`;
   document.getElementById("hr-name").textContent = state.studentName;
+  document.getElementById("hr-class").textContent = state.studentClass;
+  document.getElementById("hr-school").textContent = state.studentSchool;
+  document.getElementById("hr-date").textContent = new Date().toLocaleString("en-GB");
   document.getElementById("hr-percentage").textContent = pct + "%";
   document.getElementById("hr-fraction").textContent = `${state.score} / ${total}`;
   document.getElementById("hr-ring").style.setProperty("--pct", pct);
@@ -446,23 +535,33 @@ function finishHomework() {
     encEl.textContent = "Don't get discouraged — every mistake brings you closer to progress. Let's keep practicing! 📚";
   }
 
+  renderAnswerReview();
   showScreen("home-results-screen");
 }
 
-document.getElementById("hr-email-btn").addEventListener("click", () => {
-  const total = state.questions.length;
-  const pct = Math.round((state.score / total) * 100);
-  const badgeList = [...state.badges].map((id) => BADGES[id].label).join(", ") || "—";
-  const subject = `English Level Quest Result — ${state.studentName} — ${state.level}`;
-  const body =
-    `Student: ${state.studentName}\n` +
-    `Level tested: ${state.level} (${LEVEL_LABELS[state.level]})\n` +
-    `Score: ${state.score} / ${total} (${pct}%)\n` +
-    `XP earned: ${state.xp}\n` +
-    `Badges: ${badgeList}\n` +
-    `Date: ${new Date().toLocaleString("en-GB")}`;
-  window.location.href = `mailto:${TEACHER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-});
+function renderAnswerReview() {
+  const list = document.getElementById("hr-review-list");
+  list.innerHTML = "";
+  state.answerLog.forEach((entry) => {
+    const item = document.createElement("div");
+    item.className = "review-item " + (entry.isCorrect ? "correct" : "incorrect");
+
+    const yourAnswerText = entry.studentAnswer === null ? "— (no answer, time ran out)" : entry.studentAnswer;
+    const explanationHtml = entry.explanation.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+
+    item.innerHTML = `
+      <div class="review-item-head">
+        <span class="review-q-num">Q${entry.number}</span>
+        <span class="review-verdict">${entry.isCorrect ? "✅ Correct" : "❌ Incorrect"}</span>
+      </div>
+      <p class="review-question">${entry.question}</p>
+      <div class="review-answer-row">Your answer: <strong>${yourAnswerText}</strong></div>
+      ${entry.isCorrect ? "" : `<div class="review-answer-row">Correct answer: <strong>${entry.correctAnswer}</strong></div>`}
+      <div class="review-explanation">${explanationHtml}</div>
+    `;
+    list.appendChild(item);
+  });
+}
 
 document.getElementById("hr-print-btn").addEventListener("click", () => window.print());
 
