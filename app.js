@@ -13,12 +13,12 @@ const CLASSROOM_TIMER_DEFAULT = 15; // seconds
 const LEVEL_LABELS = { B1: "Pre-Intermediate", B2: "Upper-Intermediate", C1: "Advanced", C2: "Proficiency" };
 
 const BADGES = {
-  streak3: { id: "streak3", label: "🔥 Pe val" },
-  streak5: { id: "streak5", label: "⚡ Neoprit" },
-  streak8: { id: "streak8", label: "👑 Legendar" },
-  speedster: { id: "speedster", label: "🚀 Fulger" },
-  perfect: { id: "perfect", label: "💯 Scor perfect" },
-  finisher: { id: "finisher", label: "🎯 Test finalizat" },
+  streak3: { id: "streak3", label: "🔥 On a Roll" },
+  streak5: { id: "streak5", label: "⚡ Unstoppable" },
+  streak8: { id: "streak8", label: "👑 Legendary" },
+  speedster: { id: "speedster", label: "🚀 Lightning Fast" },
+  perfect: { id: "perfect", label: "💯 Perfect Score" },
+  finisher: { id: "finisher", label: "🎯 Test Completed" },
 };
 
 /* ---------------------------------------------------------------------
@@ -331,7 +331,7 @@ function handleHomeworkTimeout() {
     if (b.textContent === q.answer) b.classList.add("reveal-correct");
   });
   soundWrong();
-  showFeedback(false, "⏰ Timpul a expirat!", q.explanation);
+  showFeedback(false, "⏰ Time's up!", q.explanation);
   hqNextBtn.disabled = false;
   hqStreak.textContent = state.streak;
 }
@@ -364,7 +364,7 @@ function handleHomeworkAnswer(button, selected, q) {
       if (b.textContent === q.answer) b.classList.add("reveal-correct");
     });
     soundWrong();
-    showFeedback(false, "Nu chiar — dar așa înveți! 💪", q.explanation);
+    showFeedback(false, "Not quite — but that's how you learn! 💪", q.explanation);
   }
 
   hqXp.textContent = state.xp;
@@ -373,7 +373,7 @@ function handleHomeworkAnswer(button, selected, q) {
 }
 
 function pickPraise() {
-  const options = ["Corect! 🎉", "Exact! 👏", "Foarte bine! ✨", "Perfect! 🌟", "Bravo! 🔥"];
+  const options = ["Correct! 🎉", "Exactly! 👏", "Well done! ✨", "Perfect! 🌟", "Great job! 🔥"];
   return options[Math.floor(Math.random() * options.length)];
 }
 
@@ -434,16 +434,16 @@ function finishHomework() {
 
   const encEl = document.getElementById("hr-encouragement");
   if (pct === 100) {
-    encEl.textContent = "Scor perfect! Ești pregătit pentru următorul nivel! 🏆";
+    encEl.textContent = "Perfect score! You're ready for the next level! 🏆";
     confettiBurst(140, 0.4);
     soundCheer();
   } else if (pct >= 75) {
-    encEl.textContent = "Rezultat foarte bun! Mai exersează puțin punctele slabe și ești gata. 🌟";
+    encEl.textContent = "Great result! Practice your weak points a little more and you'll be all set. 🌟";
     confettiBurst(70, 0.25);
   } else if (pct >= 50) {
-    encEl.textContent = "Bun început! Recitește explicațiile de mai sus înainte de test. 💪";
+    encEl.textContent = "Good start! Re-read the explanations above before your test. 💪";
   } else {
-    encEl.textContent = "Nu te descuraja — fiecare greșeală te aduce mai aproape de progres. Hai să mai exersăm! 📚";
+    encEl.textContent = "Don't get discouraged — every mistake brings you closer to progress. Let's keep practicing! 📚";
   }
 
   showScreen("home-results-screen");
@@ -453,14 +453,14 @@ document.getElementById("hr-email-btn").addEventListener("click", () => {
   const total = state.questions.length;
   const pct = Math.round((state.score / total) * 100);
   const badgeList = [...state.badges].map((id) => BADGES[id].label).join(", ") || "—";
-  const subject = `Rezultat English Level Quest — ${state.studentName} — ${state.level}`;
+  const subject = `English Level Quest Result — ${state.studentName} — ${state.level}`;
   const body =
-    `Elev: ${state.studentName}\n` +
-    `Nivel testat: ${state.level} (${LEVEL_LABELS[state.level]})\n` +
-    `Scor: ${state.score} / ${total} (${pct}%)\n` +
-    `XP acumulat: ${state.xp}\n` +
-    `Insigne: ${badgeList}\n` +
-    `Data: ${new Date().toLocaleString("ro-RO")}`;
+    `Student: ${state.studentName}\n` +
+    `Level tested: ${state.level} (${LEVEL_LABELS[state.level]})\n` +
+    `Score: ${state.score} / ${total} (${pct}%)\n` +
+    `XP earned: ${state.xp}\n` +
+    `Badges: ${badgeList}\n` +
+    `Date: ${new Date().toLocaleString("en-GB")}`;
   window.location.href = `mailto:${TEACHER_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 });
 
@@ -514,7 +514,7 @@ function buildTeamInputs() {
     const input = document.createElement("input");
     input.type = "text";
     input.maxLength = 24;
-    input.placeholder = `Echipa ${i + 1}`;
+    input.placeholder = `Team ${i + 1}`;
     input.value = existing[i] || "";
     wrap.appendChild(input);
   }
@@ -523,7 +523,7 @@ buildTeamInputs();
 
 document.getElementById("class-start-btn").addEventListener("click", () => {
   if (!classSelectedLevel) {
-    alert("Alege mai întâi un nivel!");
+    alert("Please choose a level first!");
     return;
   }
   state.mode = "classroom";
@@ -534,7 +534,7 @@ document.getElementById("class-start-btn").addEventListener("click", () => {
 
   const inputs = [...document.querySelectorAll("#team-name-inputs input")];
   state.teams = inputs.map((inp, i) => ({
-    name: inp.value.trim() || `Echipa ${i + 1}`,
+    name: inp.value.trim() || `Team ${i + 1}`,
     score: 0,
   }));
 
@@ -561,11 +561,11 @@ function renderClassroomQuestion() {
   state.crTimeLeft = 0;
   crTimerNum.textContent = "—";
   crTimerNum.classList.remove("low");
-  crTimerBtn.textContent = `⏱️ Pornește cronometru (${CLASSROOM_TIMER_DEFAULT}s)`;
+  crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
   state.crRevealed = false;
 
   const q = state.questions[state.currentIndex];
-  crProgress.textContent = `Întrebarea ${state.currentIndex + 1} / ${state.questions.length}`;
+  crProgress.textContent = `Question ${state.currentIndex + 1} / ${state.questions.length}`;
   crTopic.textContent = q.topic || "";
   crQuestionText.textContent = q.question;
 
@@ -579,7 +579,7 @@ function renderClassroomQuestion() {
     crOptionsContainer.appendChild(btn);
   });
 
-  crNextBtn.textContent = state.currentIndex === state.questions.length - 1 ? "Vezi clasamentul final 🏁" : "Următoarea întrebare →";
+  crNextBtn.textContent = state.currentIndex === state.questions.length - 1 ? "See final leaderboard 🏁" : "Next question →";
 }
 
 crTimerBtn.addEventListener("click", () => {
@@ -587,12 +587,12 @@ crTimerBtn.addEventListener("click", () => {
     clearInterval(state.crTimerInterval);
     state.crTimerInterval = null;
     crTimerNum.textContent = "—";
-    crTimerBtn.textContent = `⏱️ Pornește cronometru (${CLASSROOM_TIMER_DEFAULT}s)`;
+    crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
     return;
   }
   state.crTimeLeft = CLASSROOM_TIMER_DEFAULT;
   crTimerNum.textContent = state.crTimeLeft;
-  crTimerBtn.textContent = "⏹️ Oprește cronometru";
+  crTimerBtn.textContent = "⏹️ Stop timer";
   state.crTimerInterval = setInterval(() => {
     state.crTimeLeft--;
     crTimerNum.textContent = state.crTimeLeft;
@@ -602,7 +602,7 @@ crTimerBtn.addEventListener("click", () => {
       clearInterval(state.crTimerInterval);
       state.crTimerInterval = null;
       soundBuzzer();
-      crTimerBtn.textContent = `⏱️ Pornește cronometru (${CLASSROOM_TIMER_DEFAULT}s)`;
+      crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
     }
   }, 1000);
 });
@@ -612,7 +612,7 @@ function revealClassroomAnswer() {
   state.crRevealed = true;
   clearInterval(state.crTimerInterval);
   state.crTimerInterval = null;
-  crTimerBtn.textContent = `⏱️ Pornește cronometru (${CLASSROOM_TIMER_DEFAULT}s)`;
+  crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
   crTimerNum.textContent = "—";
   crTimerNum.classList.remove("low");
   [...crOptionsContainer.children].forEach((el) => {
@@ -674,7 +674,7 @@ function showClassroomFinal() {
     const card = document.createElement("div");
     card.className = "cr-podium-card" + (i === 0 ? " first" : "");
     const medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : `#${i + 1}`;
-    card.innerHTML = `<div class="cr-podium-rank">${medal}</div><div class="cr-podium-name">${team.name}</div><div class="cr-podium-score">${team.score} pct.</div>`;
+    card.innerHTML = `<div class="cr-podium-rank">${medal}</div><div class="cr-podium-name">${team.name}</div><div class="cr-podium-score">${team.score} pts.</div>`;
     podium.appendChild(card);
   });
   soundCheer();
