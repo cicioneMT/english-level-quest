@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>English Level Quest — by Teacher Gabriela Neculai</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="confetti-canvas"></canvas>
+
+<div class="brand-bar" id="brand-bar">
+  <div class="brand"><span class="logo-dot">🎓</span> English Level Quest</div>
+  <div class="brand-sub">by Teacher Gabriela Neculai</div>
+</div>
+
+<!-- =========================================================
+     HUB — mode selection
+========================================================= -->
+<div id="hub-screen" class="container">
+  <h1 class="hub-title">Test Your English Level!</h1>
+  <p class="hub-subtitle">Alege modul în care vrei să joci</p>
+
+  <div class="mode-grid">
+    <div class="mode-card classroom" data-mode="classroom">
+      <span class="mode-icon">🖥️</span>
+      <h3>Mod Clasă</h3>
+      <p>Pentru proiector — profesoara controlează ritmul, echipele acumulează puncte live.</p>
+      <button class="mode-go">Pornește la clasă →</button>
+    </div>
+    <div class="mode-card homework" data-mode="homework">
+      <span class="mode-icon">🏡</span>
+      <h3>Mod Temă</h3>
+      <p>Individual, de acasă — fiecare elev joacă în ritmul lui, cu timer, XP și insigne.</p>
+      <button class="mode-go">Fă tema →</button>
+    </div>
+  </div>
+
+  <div class="app-signature">App dezvoltată de Teacher Gabriela Neculai</div>
+</div>
+
+<!-- =========================================================
+     HOMEWORK — setup (name + level)
+========================================================= -->
+<div id="home-setup-screen" class="container hidden">
+  <a class="back-link" data-back="hub">← Înapoi</a>
+  <h2>Mod Temă</h2>
+  <p class="hub-subtitle">Scrie-ți numele și alege nivelul</p>
+
+  <div class="field-label">Numele tău</div>
+  <input type="text" id="student-name" class="name-input" placeholder="ex: Andrei Popescu" maxlength="40">
+
+  <div class="field-label">Nivel</div>
+  <div class="level-selection" id="home-level-selection">
+    <button class="level-btn" data-level="B1">B1<small>Pre-Intermediate</small></button>
+    <button class="level-btn" data-level="B2">B2<small>Upper-Intermediate</small></button>
+    <button class="level-btn" data-level="C1">C1<small>Advanced</small></button>
+    <button class="level-btn" data-level="C2">C2<small>Proficiency</small></button>
+  </div>
+
+  <button id="home-start-btn" class="primary-btn" disabled>Începe testul</button>
+</div>
+
+<!-- =========================================================
+     HOMEWORK — quiz
+========================================================= -->
+<div id="home-quiz-screen" class="container hidden">
+  <div class="quiz-header-row">
+    <span class="progress-text">Întrebarea <span id="hq-current">0</span> din <span id="hq-total">0</span></span>
+    <span style="display:flex; gap:8px;">
+      <span class="stat-pill">⭐ <span id="hq-xp">0</span> XP</span>
+      <span class="stat-pill streak">🔥 <span id="hq-streak">0</span></span>
+    </span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="hq-progress-fill"></div></div>
+
+  <div class="timer-wrap">
+    <div class="timer-track"><div class="timer-fill" id="hq-timer-fill"></div></div>
+    <span class="timer-num" id="hq-timer-num">30</span>
+  </div>
+
+  <div class="question-container">
+    <span class="topic-chip" id="hq-topic"></span>
+    <p class="question-text" id="hq-question-text"></p>
+  </div>
+
+  <div id="hq-options-container" class="options-grid"></div>
+
+  <div id="hq-feedback" class="feedback hidden">
+    <p class="feedback-title" id="hq-feedback-message"></p>
+    <div class="explanation" id="hq-explanation-text"></div>
+  </div>
+
+  <div class="quiz-actions">
+    <button id="hq-next-btn" class="primary-btn" disabled style="grid-column: 1 / -1;">Întrebarea următoare</button>
+  </div>
+</div>
+
+<!-- =========================================================
+     HOMEWORK — results
+========================================================= -->
+<div id="home-results-screen" class="container hidden">
+  <h2>Rezultatul tău</h2>
+  <p>Ai terminat testul de nivel <strong id="hr-level"></strong>, <span id="hr-name"></span>!</p>
+
+  <div class="score-ring-wrap">
+    <div class="score-ring" id="hr-ring">
+      <div class="score-ring-inner">
+        <span class="pct" id="hr-percentage">0%</span>
+        <span class="lbl" id="hr-fraction">0 / 0</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="xp-row" id="hr-badges"></div>
+
+  <div class="encouragement-message" id="hr-encouragement"></div>
+
+  <div class="results-actions">
+    <button id="hr-email-btn" class="primary-btn email-button">📧 Trimite rezultatul profesoarei</button>
+    <button id="hr-print-btn" class="primary-btn print-button">🖨️ Printează / Salvează PDF</button>
+    <button id="hr-restart-btn" class="primary-btn restart-btn">Începe un test nou</button>
+  </div>
+
+  <div class="app-signature">App dezvoltată de Teacher Gabriela Neculai</div>
+</div>
+
+<!-- =========================================================
+     CLASSROOM — setup (level + teams)
+========================================================= -->
+<div id="class-setup-screen" class="container cr-setup hidden">
+  <a class="back-link" data-back="hub">← Înapoi</a>
+  <h2>Mod Clasă</h2>
+  <p class="hub-subtitle">Alege nivelul și configurează echipele</p>
+
+  <div class="field-label">Nivel</div>
+  <div class="level-selection" id="class-level-selection">
+    <button class="level-btn" data-level="B1">B1<small>Pre-Intermediate</small></button>
+    <button class="level-btn" data-level="B2">B2<small>Upper-Intermediate</small></button>
+    <button class="level-btn" data-level="C1">C1<small>Advanced</small></button>
+    <button class="level-btn" data-level="C2">C2<small>Proficiency</small></button>
+  </div>
+
+  <div class="field-label">Câte întrebări?</div>
+  <div class="team-count-row">
+    <button class="stepper-btn" id="qcount-minus">−</button>
+    <span class="team-count-num" id="qcount-num">15</span>
+    <button class="stepper-btn" id="qcount-plus">+</button>
+  </div>
+
+  <div class="team-config">
+    <div class="field-label" style="text-align:center;">Câte echipe?</div>
+    <div class="team-count-row">
+      <button class="stepper-btn" id="team-minus">−</button>
+      <span class="team-count-num" id="team-count-num">2</span>
+      <button class="stepper-btn" id="team-plus">+</button>
+    </div>
+    <div class="team-name-inputs" id="team-name-inputs"></div>
+  </div>
+
+  <button id="class-start-btn" class="primary-btn">Pornește prezentarea</button>
+</div>
+
+<!-- =========================================================
+     CLASSROOM — presentation stage
+========================================================= -->
+<div id="class-stage-screen" class="classroom-wrap hidden">
+  <div class="cr-stage">
+    <div class="cr-top-row">
+      <span class="cr-topic-chip" id="cr-progress">Întrebarea 1 / 15</span>
+      <span class="cr-topic-chip" id="cr-topic"></span>
+      <span class="cr-timer" id="cr-timer-num">— </span>
+    </div>
+
+    <div class="cr-question" id="cr-question-text"></div>
+
+    <div class="cr-options" id="cr-options-container"></div>
+
+    <div class="cr-controls">
+      <button class="cr-btn" id="cr-timer-btn">⏱️ Pornește cronometru (15s)</button>
+      <button class="cr-btn warn" id="cr-reveal-btn">👁️ Arată răspunsul</button>
+      <button class="cr-btn primary" id="cr-next-btn">Următoarea întrebare →</button>
+    </div>
+
+    <div class="cr-hint">Scurtături: <strong>Space</strong> = arată răspunsul / continuă · <strong>→</strong> = următoarea întrebare</div>
+  </div>
+
+  <div class="cr-scoreboard" id="cr-scoreboard"></div>
+</div>
+
+<!-- =========================================================
+     CLASSROOM — final podium
+========================================================= -->
+<div id="class-final-screen" class="classroom-wrap hidden">
+  <div class="cr-stage cr-final">
+    <h2>🎉 Felicitări, clasa! 🎉</h2>
+    <p id="cr-final-sub">Iată clasamentul final:</p>
+    <div class="cr-podium" id="cr-podium"></div>
+    <div class="cr-controls">
+      <button class="cr-btn primary" id="cr-restart-btn">Test nou la clasă</button>
+      <button class="cr-btn" id="cr-hub-btn">Înapoi la meniu</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
