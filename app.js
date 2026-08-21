@@ -811,6 +811,13 @@ function revealClassroomAnswer() {
 crRevealBtn.addEventListener("click", revealClassroomAnswer);
 
 crNextBtn.addEventListener("click", () => {
+  // Safety net: if the teacher forgets to press "Reveal answer" and jumps
+  // straight to "Next question", reveal (and auto-score) this question first
+  // instead of silently skipping it. The teacher presses Next again to advance.
+  if (!state.crRevealed) {
+    revealClassroomAnswer();
+    return;
+  }
   state.currentIndex++;
   if (state.currentIndex < state.questions.length) {
     renderClassroomQuestion();
