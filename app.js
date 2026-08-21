@@ -50,6 +50,8 @@ const state = {
   crTimerInterval: null,
   crTimeLeft: 0,
   crRevealed: false,
+  crActiveTeamIdx: null,
+  crTeamAnswers: {},
 };
 
 window.appState = state; // exposed for debugging in the browser console
@@ -595,7 +597,7 @@ document.getElementById("qcount-plus").addEventListener("click", () => {
 
 const teamCountNum = document.getElementById("team-count-num");
 document.getElementById("team-minus").addEventListener("click", () => {
-  state.teamCount = Math.max(2, state.teamCount - 1);
+  state.teamCount = Math.max(1, state.teamCount - 1);
   teamCountNum.textContent = state.teamCount;
   buildTeamInputs();
 });
@@ -662,6 +664,8 @@ function renderClassroomQuestion() {
   crTimerNum.classList.remove("low");
   crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
   state.crRevealed = false;
+  state.crActiveTeamIdx = null;
+  state.crTeamAnswers = {};
 
   const q = state.questions[state.currentIndex];
   crProgress.textContent = `Question ${state.currentIndex + 1} / ${state.questions.length}`;
@@ -670,15 +674,80 @@ function renderClassroomQuestion() {
 
   const shuffled = shuffle(q.options);
   crOptionsContainer.innerHTML = "";
+  crOptionsContainer.classList.remove("locked");
   shuffled.forEach((opt, i) => {
     const btn = document.createElement("div");
     btn.className = `cr-option ${LETTERS[i]}`;
-    btn.innerHTML = `<span class="cr-letter">${LETTERS[i].toUpperCase()}</span><span>${opt}</span>`;
+    btn.innerHTML = `<span class="cr-letter">${LETTERS[i].toUpperCase()}</span><span>${opt}</span><div class="cr-option-tags" data-tags></div>`;
     btn.dataset.correct = opt === q.answer ? "1" : "0";
+    btn.dataset.option = opt;
+    btn.dataset.letter = LETTERS[i];
+    btn.addEventListener("click", () => handleOptionPick(opt, LETTERS[i]));
     crOptionsContainer.appendChild(btn);
   });
 
   crNextBtn.textContent = state.currentIndex === state.questions.length - 1 ? "See final leaderboard 🏁" : "Next question →";
+  renderTeamPicker();
+}
+
+/* ---------------------------------------------------------------------
+   CLASSROOM MODE — team picker & answer recording
+--------------------------------------------------------------------- */
+function selectAnsweringTeam(idx) {
+  if (state.crRevealed) return;
+  state.crActiveTeamIdx = idx;
+  renderTeamPicker();
+}
+
+function handleOptionPick(opt, letter) {
+  if (state.crRevealed) return;
+  if (state.crActiveTeamIdx === null) return; // must pick a team first
+  state.crTeamAnswers[state.crActiveTeamIdx] = { option: opt, letter };
+  soundTick();
+  // auto-advance to next unanswered team, if any, to speed up the flow
+  const nextIdx = state.teams.findIndex((_, i) => state.crTeamAnswers[i] === undefined);
+  state.crActiveTeamIdx = nextIdx !== -1 ? nextIdx : null;
+  renderTeamPicker();
+}
+
+function renderTeamPicker() {
+  const wrap = document.getElementById("cr-team-picker");
+  if (!wrap) return;
+  wrap.innerHTML = "";
+  state.teams.forEach((team, idx) => {
+    const chip = document.createElement("button");
+    const hasAnswer = state.crTeamAnswers[idx] !== undefined;
+    let cls = "cr-team-chip";
+    if (idx === state.crActiveTeamIdx) cls += " active";
+    if (hasAnswer) cls += " answered";
+    if (state.crRevealed && hasAnswer) {
+      cls += state.crTeamAnswers[idx].option === state.questions[state.currentIndex].answer ? " correct" : " wrong";
+    }
+    chip.className = cls;
+    const statusIcon = state.crRevealed && hasAnswer
+      ? (state.crTeamAnswers[idx].option === state.questions[state.currentIndex].answer ? "✅" : "❌")
+      : (hasAnswer ? "✓" : "");
+    chip.innerHTML = `<span>${team.name}</span>${statusIcon ? `<span class="cr-chip-status">${statusIcon}</span>` : ""}`;
+    chip.addEventListener("click", () => selectAnsweringTeam(idx));
+    wrap.appendChild(chip);
+  });
+}
+
+function renderOptionTags() {
+  [...crOptionsContainer.children].forEach((el) => {
+    const tagsWrap = el.querySelector("[data-tags]");
+    if (!tagsWrap) return;
+    tagsWrap.innerHTML = "";
+    state.teams.forEach((team, idx) => {
+      const rec = state.crTeamAnswers[idx];
+      if (rec && rec.option === el.dataset.option) {
+        const tag = document.createElement("span");
+        tag.className = "cr-pick-tag";
+        tag.textContent = team.name;
+        tagsWrap.appendChild(tag);
+      }
+    });
+  });
 }
 
 crTimerBtn.addEventListener("click", () => {
@@ -714,6 +783,9 @@ function revealClassroomAnswer() {
   crTimerBtn.textContent = `⏱️ Start timer (${CLASSROOM_TIMER_DEFAULT}s)`;
   crTimerNum.textContent = "—";
   crTimerNum.classList.remove("low");
+  crOptionsContainer.classList.add("locked");
+
+  const q = state.questions[state.currentIndex];
   [...crOptionsContainer.children].forEach((el) => {
     if (el.dataset.correct === "1") {
       el.classList.add("reveal-correct");
@@ -721,6 +793,18 @@ function revealClassroomAnswer() {
       el.classList.add("dim");
     }
   });
+
+  // Auto-score: every team whose recorded pick matches the correct answer gets +1
+  state.teams.forEach((team, idx) => {
+    const rec = state.crTeamAnswers[idx];
+    if (rec && rec.option === q.answer) {
+      team.score += 1;
+    }
+  });
+
+  renderOptionTags();
+  renderTeamPicker();
+  renderScoreboard();
   soundCheer();
   confettiBurst(50, 0.1);
 }
@@ -739,26 +823,13 @@ function renderScoreboard() {
   const wrap = document.getElementById("cr-scoreboard");
   wrap.innerHTML = "";
   const maxScore = Math.max(...state.teams.map((t) => t.score), 0);
-  state.teams.forEach((team, idx) => {
+  state.teams.forEach((team) => {
     const card = document.createElement("div");
     card.className = "cr-team-card" + (team.score === maxScore && maxScore > 0 ? " leading" : "");
     card.innerHTML = `
       <div class="cr-team-name">${team.name}</div>
-      <div class="cr-team-score">${team.score}</div>
-      <div class="cr-team-add">
-        <button class="minus" data-idx="${idx}" data-delta="-1">−1</button>
-        <button data-idx="${idx}" data-delta="1">+1</button>
-      </div>`;
+      <div class="cr-team-score">${team.score}</div>`;
     wrap.appendChild(card);
-  });
-  wrap.querySelectorAll("button[data-idx]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.dataset.idx);
-      const delta = Number(btn.dataset.delta);
-      state.teams[idx].score = Math.max(0, state.teams[idx].score + delta);
-      if (delta > 0) soundTick();
-      renderScoreboard();
-    });
   });
 }
 
